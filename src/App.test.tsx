@@ -86,6 +86,7 @@ describe('FindBack Lost & Found Board', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send in-app message' }));
 
+    expect(dialog.textContent).toContain('Your message has successfully been sent.');
     expect(dialog.textContent).toContain('Karan (C-104)');
     expect(dialog.textContent).toContain('It has two Yale brass keys and green RFID tag.');
 

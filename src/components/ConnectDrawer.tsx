@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -154,30 +155,6 @@ export function ConnectDrawer({
         )}
       </div>
 
-      {justSent && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-found-container text-on-found-container border border-found/25"
-        >
-          <div className="flex items-center gap-2 text-[13px] font-medium">
-            <CheckCircle2 className="w-4 h-4 text-found shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>Note saved privately to this item.</span>
-          </div>
-          {!isReturned && (
-            <button
-              type="button"
-              onClick={() => {
-                onMarkReturned(item.id);
-                onClose();
-              }}
-              className="text-[12px] font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
-            >
-              Mark returned
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Compose Form */}
       {!isReturned && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
@@ -251,6 +228,36 @@ export function ConnectDrawer({
               </span>
             </div>
           )}
+
+          <AnimatePresence>
+            {justSent && (
+              <motion.div
+                role="status"
+                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] bg-found-container text-on-found-container border border-found/30"
+              >
+                <div className="flex items-center gap-2 text-[13px] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 text-found shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span>Your message has successfully been sent.</span>
+                </div>
+                {!isReturned && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onMarkReturned(item.id);
+                      onClose();
+                    }}
+                    className="text-[12px] font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+                  >
+                    Mark returned
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <button
             type="submit"

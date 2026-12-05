@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { ArchiveRestore, Plus, SearchX } from 'lucide-react';
+import { ArchiveRestore, Plus, SearchX, ShieldCheck } from 'lucide-react';
 import type {
   BoardItem,
   CategoryFilter,
@@ -208,6 +208,7 @@ export function App() {
           : item
       )
     );
+    setToast({ message: 'Your message has successfully been sent.' });
   }
 
   function handleResetSampleData() {
@@ -232,7 +233,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen w-full bg-[#E8E3D9]">
-        <div className="min-h-screen max-w-md mx-auto bg-surface text-on-surface flex flex-col relative pb-24 sm:border-x sm:border-outline-variant/80 sm:shadow-[0_6px_32px_rgba(26,28,30,0.06)]">
+        <div className="min-h-screen max-w-md mx-auto bg-surface text-on-surface flex flex-col relative pb-28 sm:border-x sm:border-outline-variant/80 sm:shadow-[0_6px_32px_rgba(26,28,30,0.06)]">
           <BoardHeader
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
@@ -323,16 +324,20 @@ export function App() {
               </motion.div>
             )}
 
-            <footer className="pt-2 pb-4 flex items-center justify-between gap-2 text-[12px] text-on-surface-variant border-t border-outline-variant/50 mt-2">
-              <span>Private relay · No phone or email exposed</span>
-              <button
+            <footer className="mt-3 pt-4 pb-2 border-t border-outline-variant/60 flex flex-col items-center gap-2.5 text-center">
+              <p className="inline-flex items-center justify-center gap-1.5 font-body text-[12px] leading-[16px] text-on-surface-variant">
+                <ShieldCheck className="w-3.5 h-3.5 text-found shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>Private relay · No phone or email exposed</span>
+              </p>
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={handleResetSampleData}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-surface-lowest border border-outline-variant text-[12px] font-semibold text-primary whitespace-nowrap shrink-0 cursor-pointer hover:bg-surface-low transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <ArchiveRestore className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                <ArchiveRestore className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>Reset sample data</span>
-              </button>
+              </motion.button>
             </footer>
           </main>
 
