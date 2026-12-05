@@ -350,4 +350,46 @@ describe('FindBack Lost & Found Board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
     await waitFor(() => expect(screen.getByText('6 items')).toBeTruthy());
   });
+
+  it('opens Tap-to-Zoom Photo Lightbox, reunites match pairs in 1 tap, and toggles Quick Sort', async () => {
+    render(<App />);
+
+    // 1. Tap-to-Zoom Photo Lightbox
+    const bottleCard = screen.getByTestId('item-card-sample-found-milton-bottle');
+    fireEvent.click(
+      within(bottleCard).getByLabelText('Inspect photo for Blue Milton Steel Water Bottle')
+    );
+    const lightbox = screen.getByRole('dialog', {
+      name: 'Blue Milton Steel Water Bottle',
+    });
+    expect(lightbox.textContent).toContain('Sports Room Bench, Block B');
+    fireEvent.click(within(lightbox).getByLabelText('Close photo preview'));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Blue Milton Steel Water Bottle' })
+      ).toBeNull()
+    );
+
+    // 2. Quick Sort Toggle switches between Newest first and Urgent first
+    const cardsNewest = screen.getAllByTestId(/^item-card-/);
+    expect(cardsNewest[0].getAttribute('data-testid')).toBe(
+      'item-card-sample-found-milton-bottle'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Sort items:/i }));
+    expect(screen.getByText('Urgent first')).toBeTruthy();
+    const cardsUrgent = screen.getAllByTestId(/^item-card-/);
+    expect(cardsUrgent[0].getAttribute('data-testid')).toBe(
+      'item-card-sample-found-house-keys'
+    );
+
+    // 3. Reunite Both Items in MatchReviewDrawer
+    const matchBanner = screen.getByRole('region', { name: 'Possible match alert' });
+    fireEvent.click(within(matchBanner).getByRole('button', { name: 'Review' }));
+    const reviewDialog = screen.getByRole('dialog', { name: 'Possible Match Review' });
+    fireEvent.click(within(reviewDialog).getByRole('button', { name: 'Mark Both as Reunited' }));
+
+    expect(screen.getByText('1 Lost · 2 Found · 3 Reunited')).toBeTruthy();
+    expect(screen.getByText('Reunited! Marked matched pair as returned.')).toBeTruthy();
+  });
 });

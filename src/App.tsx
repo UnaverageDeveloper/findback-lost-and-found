@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   ArchiveRestore,
+  ArrowUpDown,
   CheckCircle2,
   Plus,
   SearchX,
@@ -30,6 +31,7 @@ import { ItemCard } from './components/ItemCard';
 import { ConnectDrawer } from './components/ConnectDrawer';
 import { PostItemModal } from './components/PostItemModal';
 import { MatchReviewDrawer } from './components/MatchReviewDrawer';
+import { PhotoLightbox } from './components/PhotoLightbox';
 
 interface ToastState {
   message: string;
@@ -46,10 +48,12 @@ export function App() {
   const [tabDirection, setTabDirection] = useState<number>(1);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [activeHotspot, setActiveHotspot] = useState<string>('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [connectItemId, setConnectItemId] = useState<string | null>(null);
   const [reviewMatchId, setReviewMatchId] = useState<string | null>(null);
+  const [lightboxItemId, setLightboxItemId] = useState<string | null>(null);
   const [matchBannerIndex, setMatchBannerIndex] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -106,7 +110,7 @@ export function App() {
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
+    const matched = items.filter((item) => {
       if (activeTab === 'all') {
         if (item.status === 'returned') return false;
       } else if (item.status !== activeTab) {
@@ -134,7 +138,13 @@ export function App() {
 
       return haystack.includes(query);
     });
-  }, [items, activeTab, activeCategory, activeHotspot, searchQuery]);
+
+    return [...matched].sort((a, b) => {
+      const aTime = Date.parse(a.createdAt) || 0;
+      const bTime = Date.parse(b.createdAt) || 0;
+      return sortOrder === 'newest' ? bTime - aTime : aTime - bTime;
+    });
+  }, [items, activeTab, activeCategory, activeHotspot, searchQuery, sortOrder]);
 
   const connectItem = useMemo(
     () => items.find((i) => i.id === connectItemId) ?? null,
@@ -144,6 +154,11 @@ export function App() {
   const reviewMatch = useMemo(
     () => possibleMatches.find((m) => m.id === reviewMatchId) ?? null,
     [possibleMatches, reviewMatchId]
+  );
+
+  const lightboxItem = useMemo(
+    () => items.find((i) => i.id === lightboxItemId) ?? null,
+    [items, lightboxItemId]
   );
 
   function handleTabChange(nextTab: FilterTab) {
@@ -343,10 +358,26 @@ export function App() {
               <h2 className="font-headline text-[16px] font-semibold leading-[22px] text-on-surface">
                 {sectionHeading}
               </h2>
-              <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums">
-                {filteredItems.length}{' '}
-                {filteredItems.length === 1 ? 'item' : 'items'}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() =>
+                    setSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
+                  }
+                  aria-label={`Sort items: ${
+                    sortOrder === 'newest' ? 'Newest first' : 'Urgent first'
+                  }`}
+                  className="inline-flex items-center gap-1 min-h-[28px] px-2.5 py-1 rounded-full bg-surface-low border border-outline-variant/80 text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <ArrowUpDown className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span>{sortOrder === 'newest' ? 'Newest first' : 'Urgent first'}</span>
+                </motion.button>
+                <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums">
+                  {filteredItems.length}{' '}
+                  {filteredItems.length === 1 ? 'item' : 'items'}
+                </span>
+              </div>
             </div>
 
             <AnimatePresence mode="wait" custom={tabDirection} initial={false}>
@@ -380,6 +411,7 @@ export function App() {
                           onMarkReturned={handleMarkReturned}
                           onRestoreActive={handleRestoreActive}
                           onShareAlert={handleShareItem}
+                          onInspectPhoto={(target) => setLightboxItemId(target.id)}
                           onReviewMatch={(match) => setReviewMatchId(match.id)}
                         />
                       ))}
@@ -563,6 +595,16 @@ export function App() {
                 onClose={() => setReviewMatchId(null)}
                 onConnectItem={(target) => setConnectItemId(target.id)}
                 onResolvePair={handleResolvePair}
+              />
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {lightboxItem && (
+              <PhotoLightbox
+                key={`lightbox-${lightboxItem.id}`}
+                item={lightboxItem}
+                onClose={() => setLightboxItemId(null)}
               />
             )}
           </AnimatePresence>

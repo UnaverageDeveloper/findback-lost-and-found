@@ -116,7 +116,7 @@ export function MatchReviewDrawer({
         className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] px-5 py-2.5 rounded-full bg-found text-on-found text-[14px] font-semibold cursor-pointer hover:opacity-95 active:scale-[0.98] transition-opacity duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-found focus-visible:ring-offset-2"
       >
         <CheckCircle2 className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
-        <span>Confirm reunited &amp; mark pair returned</span>
+        <span>Mark Both as Reunited</span>
       </button>
     </BottomSheet>
   );

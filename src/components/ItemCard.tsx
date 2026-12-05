@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Share2,
   Sparkles,
+  ZoomIn,
 } from 'lucide-react';
 import type { BoardItem, MatchSuggestion } from '../types/lostAndFound';
 import { CATEGORY_LABELS } from '../data/sampleItems';
@@ -20,6 +21,7 @@ interface ItemCardProps {
   onMarkReturned: (itemId: string) => void;
   onRestoreActive: (itemId: string) => void;
   onShareAlert: (item: BoardItem) => void;
+  onInspectPhoto: (item: BoardItem) => void;
   onReviewMatch?: (match: MatchSuggestion) => void;
 }
 
@@ -30,6 +32,7 @@ export function ItemCard({
   onMarkReturned,
   onRestoreActive,
   onShareAlert,
+  onInspectPhoto,
   onReviewMatch,
 }: ItemCardProps) {
   const isReturned = item.status === 'returned';
@@ -70,7 +73,23 @@ export function ItemCard({
       }`}
     >
       <div className="flex items-start gap-3">
-        <ItemThumbnail item={item} size="md" />
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.96 }}
+          onClick={() => onInspectPhoto(item)}
+          aria-label={`Inspect photo for ${item.title}`}
+          className="relative group shrink-0 rounded-[12px] cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <ItemThumbnail item={item} size="md" />
+          {item.photoUrl && (
+            <span
+              className="pointer-events-none absolute bottom-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity duration-120"
+              aria-hidden="true"
+            >
+              <ZoomIn className="w-3 h-3" strokeWidth={2.2} />
+            </span>
+          )}
+        </motion.button>
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
