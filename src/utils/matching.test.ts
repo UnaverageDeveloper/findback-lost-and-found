@@ -51,6 +51,8 @@ describe('findPossibleMatches', () => {
     expect(matches[0].matchedKeywords).toEqual(
       expect.arrayContaining(['blue', 'milton', 'bottle'])
     );
+    expect(matches[0].confidencePercent).toBeGreaterThanOrEqual(72);
+    expect(matches[0].confidencePercent).toBeLessThanOrEqual(96);
   });
 
   it('ignores items already marked as returned', () => {

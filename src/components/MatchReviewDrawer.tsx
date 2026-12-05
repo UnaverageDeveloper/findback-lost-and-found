@@ -36,18 +36,23 @@ export function MatchReviewDrawer({
         </div>
       }
     >
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="font-body text-[12px] text-on-surface-variant">
-          Matched on:
-        </span>
-        {match.matchedKeywords.map((kw) => (
-          <span
-            key={kw}
-            className="px-2 py-0.5 rounded-full bg-found-container text-on-found-container font-mono text-[11px] font-medium border border-found/25"
-          >
-            {kw}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="font-body text-[12px] text-on-surface-variant">
+            Matched on:
           </span>
-        ))}
+          {match.matchedKeywords.map((kw) => (
+            <span
+              key={kw}
+              className="px-2 py-0.5 rounded-full bg-found-container text-on-found-container font-mono text-[11px] font-medium border border-found/25"
+            >
+              {kw}
+            </span>
+          ))}
+        </div>
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-found text-on-found font-mono text-[11px] font-semibold tabular-nums shrink-0">
+          {match.confidencePercent}% match
+        </span>
       </div>
 
       {/* Stacked Linear Comparison (Mobile Linearity) */}

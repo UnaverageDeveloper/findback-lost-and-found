@@ -51,6 +51,9 @@ export function PossibleMatchBanner({
                 <h2 className="font-body text-[14px] font-semibold leading-[18px] text-on-found-container">
                   Possible Match!
                 </h2>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-found text-on-found font-mono text-[11px] font-semibold leading-[14px] tabular-nums">
+                  {current.confidencePercent}% match
+                </span>
                 {matches.length > 1 && (
                   <span className="font-mono text-[11px] font-medium text-on-found-container/80 tabular-nums">
                     {safeIndex + 1} of {matches.length}

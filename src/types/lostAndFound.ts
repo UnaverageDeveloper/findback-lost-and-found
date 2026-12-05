@@ -54,6 +54,7 @@ export interface MatchSuggestion {
   matchedKeywords: string[];
   sameCategory: boolean;
   score: number;
+  confidencePercent: number;
 }
 
 export interface LocationHotspot {

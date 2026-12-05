@@ -15,11 +15,18 @@ describe('FindBack Lost & Found Board', () => {
     expect(screen.getByText('FindBack')).toBeTruthy();
     expect(screen.getByText('Oakridge School & Colony')).toBeTruthy();
 
-    // Possible Match! banner for the pre-seeded Blue Milton Bottle pair
+    // Possible Match! banner for the pre-seeded Blue Milton Bottle pair with confidence pill
     const matchBanner = screen.getByRole('region', { name: 'Possible match alert' });
     expect(matchBanner.textContent).toContain('Possible Match!');
+    expect(within(matchBanner).getByText(/^(7[2-9]|8[0-9]|9[0-6])% match$/)).toBeTruthy();
     expect(matchBanner.textContent).toContain('Blue Milton Thermosteel Bottle (750ml)');
     expect(matchBanner.textContent).toContain('Blue Milton Steel Water Bottle');
+
+    // Review match opens MatchReviewDrawer with confidence badge
+    fireEvent.click(within(matchBanner).getByRole('button', { name: 'Review' }));
+    const reviewDialog = screen.getByRole('dialog', { name: 'Possible Match Review' });
+    expect(within(reviewDialog).getByText(/^(7[2-9]|8[0-9]|9[0-6])% match$/)).toBeTruthy();
+    fireEvent.click(within(reviewDialog).getByLabelText('Close match review'));
 
     // Active sample items: Blue Milton pair, Casio calculator, School ID card, Brass house keys
     expect(screen.getByText('Casio fx-991EX Scientific Calculator')).toBeTruthy();
@@ -132,13 +139,13 @@ describe('FindBack Lost & Found Board', () => {
   it('moves an item to Returned archive in one tap, updates stats pill, and supports Undo', async () => {
     render(<App />);
 
-    expect(screen.getByText('1 Reunited · 5 Active')).toBeTruthy();
+    expect(screen.getByText('2 Lost · 3 Found · 1 Reunited')).toBeTruthy();
 
     const calcCard = screen.getByTestId('item-card-sample-lost-casio-calc');
     fireEvent.click(within(calcCard).getByRole('button', { name: 'Mark returned' }));
 
     expect(screen.getByText('4 items')).toBeTruthy();
-    expect(screen.getByText('2 Reunited · 4 Active')).toBeTruthy();
+    expect(screen.getByText('1 Lost · 3 Found · 2 Reunited')).toBeTruthy();
     expect(
       screen.getByText(/Reunited! "Casio fx-991EX Scientific Calculator" moved to Returned archive./i)
     ).toBeTruthy();
@@ -158,7 +165,7 @@ describe('FindBack Lost & Found Board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     fireEvent.click(screen.getByRole('tab', { name: /All/i }));
     expect(screen.getByText('5 items')).toBeTruthy();
-    expect(screen.getByText('1 Reunited · 5 Active')).toBeTruthy();
+    expect(screen.getByText('2 Lost · 3 Found · 1 Reunited')).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByTestId('item-card-sample-lost-casio-calc')).toBeTruthy()
     );

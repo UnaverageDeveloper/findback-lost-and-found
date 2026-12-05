@@ -154,6 +154,13 @@ export function findPossibleMatches(items: BoardItem[]): MatchSuggestion[] {
         (sameCategory ? 30 : 0) +
         sharedLocationCount * 10;
 
+      const rawConfidence =
+        58 +
+        Math.min(5, sharedCore.length) * 5 +
+        (sameCategory ? 8 : 0) +
+        Math.min(2, sharedLocationCount) * 4;
+      const confidencePercent = Math.min(96, Math.max(72, Math.round(rawConfidence)));
+
       suggestions.push({
         id: `${lost.id}__${found.id}`,
         lostItem: lost,
@@ -161,6 +168,7 @@ export function findPossibleMatches(items: BoardItem[]): MatchSuggestion[] {
         matchedKeywords: sharedCore.slice(0, 4),
         sameCategory,
         score,
+        confidencePercent,
       });
     }
   }

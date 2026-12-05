@@ -101,8 +101,8 @@ export function BoardHeader({
 
   return (
     <header className="sticky top-0 z-30 bg-[#FAF7F0]/85 backdrop-blur-md border-b border-outline-variant/80 shadow-[0_1px_12px_rgba(26,28,30,0.04)] px-4 pt-3 pb-3 flex flex-col gap-3">
-      {/* Single Brand Anchor + Tactile Community Impact Pill */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Single Brand Anchor + Tactile Lost / Found / Reunited Breakdown Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-[10px] bg-primary text-on-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex items-center justify-center shrink-0">
             <PackageCheck className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
@@ -118,16 +118,16 @@ export function BoardHeader({
         </div>
 
         <motion.div
-          key={counts.returned}
-          initial={{ scale: 0.94 }}
+          key={`${counts.lost}-${counts.found}-${counts.returned}`}
+          initial={{ scale: 0.96 }}
           animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-          aria-label={`${counts.returned} Reunited and ${counts.all} Active items`}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-found-container/85 border border-found/25 text-on-found-container shadow-[0_1px_2px_rgba(4,120,87,0.08)] shrink-0"
+          transition={{ type: 'spring', stiffness: 460, damping: 26 }}
+          aria-label={`${counts.lost} Lost, ${counts.found} Found, ${counts.returned} Reunited`}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-lowest/90 border border-outline-variant text-on-surface shadow-[0_1px_2px_rgba(26,28,30,0.05)] shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-found shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span className="font-mono text-[11px] font-semibold leading-[16px] tabular-nums whitespace-nowrap">
-            {counts.returned} Reunited · {counts.all} Active
+            {counts.lost} Lost · {counts.found} Found · {counts.returned} Reunited
           </span>
         </motion.div>
       </div>
