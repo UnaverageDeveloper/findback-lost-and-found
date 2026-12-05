@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   CheckCircle2,
+  KeyRound,
   Lock,
   Send,
 } from 'lucide-react';
@@ -15,7 +16,12 @@ import { StatusBadge } from './StatusBadge';
 interface ConnectDrawerProps {
   item: BoardItem | null;
   onClose: () => void;
-  onSendMessage: (itemId: string, senderAlias: string, text: string) => void;
+  onSendMessage: (
+    itemId: string,
+    senderAlias: string,
+    text: string,
+    verificationAnswer?: string
+  ) => void;
   onMarkReturned: (itemId: string) => void;
 }
 
@@ -26,17 +32,23 @@ export function ConnectDrawer({
   onMarkReturned,
 }: ConnectDrawerProps) {
   const [senderAlias, setSenderAlias] = useState('');
+  const [verificationAnswer, setVerificationAnswer] = useState('');
+  const [verificationError, setVerificationError] = useState('');
   const [messageText, setMessageText] = useState('');
   const [errorText, setErrorText] = useState('');
   const [justSent, setJustSent] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const answerInputRef = useRef<HTMLInputElement>(null);
 
+  const itemId = item?.id;
   useEffect(() => {
-    if (!item) return;
+    if (!itemId) return;
+    setVerificationAnswer('');
+    setVerificationError('');
     setMessageText('');
     setErrorText('');
     setJustSent(false);
-  }, [item]);
+  }, [itemId]);
 
   if (!item) return null;
 
@@ -59,12 +71,28 @@ export function ConnectDrawer({
         'I have it safe—share one detail to verify.',
       ];
 
+  const hasVerificationLock = Boolean(
+    isFound && item.verificationQuestion && item.verificationQuestion.trim()
+  );
+
   const showPrivacyWarning =
-    containsContactInfo(messageText) || containsContactInfo(senderAlias);
+    containsContactInfo(messageText) ||
+    containsContactInfo(senderAlias) ||
+    containsContactInfo(verificationAnswer);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return;
+
+    const cleanAnswer = verificationAnswer.trim();
+    if (hasVerificationLock && cleanAnswer.length < 2) {
+      setVerificationError(
+        'Please answer the finder’s verification question before sending.'
+      );
+      answerInputRef.current?.focus();
+      return;
+    }
+
     const trimmed = messageText.trim();
     if (trimmed.length < 3) {
       setErrorText('Please write a short verification note (at least 3 characters).');
@@ -72,7 +100,14 @@ export function ConnectDrawer({
       return;
     }
 
-    onSendMessage(item.id, senderAlias.trim() || 'Neighbor', trimmed);
+    onSendMessage(
+      item.id,
+      senderAlias.trim() || 'Neighbor',
+      trimmed,
+      hasVerificationLock ? cleanAnswer : undefined
+    );
+    setVerificationAnswer('');
+    setVerificationError('');
     setMessageText('');
     setErrorText('');
     setJustSent(true);
@@ -146,6 +181,11 @@ export function ConnectDrawer({
                     {formatShortDateTime(msg.createdAt)}
                   </span>
                 </div>
+                {msg.verificationAnswer && (
+                  <p className="font-body text-[12px] font-medium text-on-tertiary-container bg-tertiary-container/60 rounded-[6px] px-2 py-1">
+                    Verification answer: {msg.verificationAnswer}
+                  </p>
+                )}
                 <p className="font-body text-[13px] leading-[18px] text-on-surface">
                   {msg.text}
                 </p>
@@ -192,6 +232,52 @@ export function ConnectDrawer({
               className="w-full rounded-[10px] border border-outline-variant bg-surface-lowest px-3 py-2 font-body text-[14px] text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
+
+          {hasVerificationLock && (
+            <div className="p-3 rounded-[12px] bg-tertiary-container/65 border border-tertiary/30 flex flex-col gap-2">
+              <div className="flex items-start gap-2">
+                <KeyRound
+                  className="w-4 h-4 text-tertiary shrink-0 mt-0.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="font-body text-[12px] font-semibold text-on-tertiary-container">
+                    Claim verification lock
+                  </p>
+                  <p className="font-body text-[13px] font-medium leading-[18px] text-on-surface mt-0.5">
+                    {item.verificationQuestion}
+                  </p>
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="connect-verification-answer"
+                  className="sr-only"
+                >
+                  Answer verification question
+                </label>
+                <input
+                  ref={answerInputRef}
+                  id="connect-verification-answer"
+                  type="text"
+                  maxLength={140}
+                  value={verificationAnswer}
+                  onChange={(e) => {
+                    setVerificationAnswer(e.target.value);
+                    if (verificationError) setVerificationError('');
+                  }}
+                  placeholder="Answer the finder’s question to verify..."
+                  className="w-full rounded-[10px] border border-tertiary/35 bg-surface-lowest px-3 py-2 font-body text-[13px] text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+                {verificationError && (
+                  <p role="alert" className="mt-1 font-body text-[12px] font-medium text-error">
+                    {verificationError}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           <div>
             <label

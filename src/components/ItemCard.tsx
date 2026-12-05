@@ -4,6 +4,7 @@ import {
   MapPin,
   MessageCircle,
   RotateCcw,
+  Share2,
   Sparkles,
 } from 'lucide-react';
 import type { BoardItem, MatchSuggestion } from '../types/lostAndFound';
@@ -18,6 +19,7 @@ interface ItemCardProps {
   onConnect: (item: BoardItem) => void;
   onMarkReturned: (itemId: string) => void;
   onRestoreActive: (itemId: string) => void;
+  onShareAlert: (item: BoardItem) => void;
   onReviewMatch?: (match: MatchSuggestion) => void;
 }
 
@@ -27,6 +29,7 @@ export function ItemCard({
   onConnect,
   onMarkReturned,
   onRestoreActive,
+  onShareAlert,
   onReviewMatch,
 }: ItemCardProps) {
   const isReturned = item.status === 'returned';
@@ -124,18 +127,31 @@ export function ItemCard({
         )}
       </div>
 
-      {/* Footer Actions: 1 Secondary Action + 1 Primary CTA */}
+      {/* Footer Actions: Secondary actions + Primary CTA */}
       <footer className="flex items-center justify-between gap-2 pt-2.5 border-t border-outline-variant/60">
         {!isReturned ? (
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={() => onMarkReturned(item.id)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 text-[12px] font-semibold leading-[16px] cursor-pointer hover:bg-surface-container hover:text-on-surface transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <CheckCircle2 className="w-4 h-4 text-found shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>Mark returned</span>
-          </motion.button>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={() => onMarkReturned(item.id)}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 text-[12px] font-semibold leading-[16px] whitespace-nowrap cursor-pointer hover:bg-surface-container hover:text-on-surface transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <CheckCircle2 className="w-4 h-4 text-found shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>Mark returned</span>
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.93 }}
+              onClick={() => onShareAlert(item)}
+              aria-label="Share alert"
+              title="Share WhatsApp / colony alert"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 shrink-0 cursor-pointer hover:bg-surface-container hover:text-primary transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Share2 className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
+            </motion.button>
+          </div>
         ) : (
           <motion.button
             type="button"

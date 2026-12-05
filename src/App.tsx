@@ -9,7 +9,9 @@ import type {
   MatchSuggestion,
 } from './types/lostAndFound';
 import { CATEGORY_LABELS } from './data/sampleItems';
+import { extractLocationHotspots, itemMatchesHotspot } from './utils/hotspots';
 import { findPossibleMatches } from './utils/matching';
+import { shareOrCopyItemAlert } from './utils/shareAlert';
 import {
   loadBoardItems,
   resetBoardToSamples,
@@ -32,6 +34,7 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
+  const [activeHotspot, setActiveHotspot] = useState<string>('all');
 
   const [isPostOpen, setIsPostOpen] = useState(false);
   const [connectItemId, setConnectItemId] = useState<string | null>(null);
@@ -70,6 +73,16 @@ export function App() {
   }, [items]);
 
   const possibleMatches = useMemo(() => findPossibleMatches(items), [items]);
+  const hotspots = useMemo(() => extractLocationHotspots(items), [items]);
+
+  useEffect(() => {
+    if (
+      activeHotspot !== 'all' &&
+      !hotspots.some((spot) => spot.id === activeHotspot)
+    ) {
+      setActiveHotspot('all');
+    }
+  }, [hotspots, activeHotspot]);
 
   const matchByItemId = useMemo(() => {
     const map = new Map<string, MatchSuggestion>();
@@ -93,6 +106,10 @@ export function App() {
         return false;
       }
 
+      if (activeTab !== 'returned' && !itemMatchesHotspot(item, activeHotspot)) {
+        return false;
+      }
+
       if (!query) return true;
       const haystack = [
         item.title,
@@ -106,7 +123,7 @@ export function App() {
 
       return haystack.includes(query);
     });
-  }, [items, activeTab, activeCategory, searchQuery]);
+  }, [items, activeTab, activeCategory, activeHotspot, searchQuery]);
 
   const connectItem = useMemo(
     () => items.find((i) => i.id === connectItemId) ?? null,
@@ -189,7 +206,12 @@ export function App() {
     setToast({ message: `Restored "${target.title}" to active board.` });
   }
 
-  function handleSendMessage(itemId: string, senderAlias: string, text: string) {
+  function handleSendMessage(
+    itemId: string,
+    senderAlias: string,
+    text: string,
+    verificationAnswer?: string
+  ) {
     const target = items.find((i) => i.id === itemId);
     if (!target) return;
 
@@ -197,6 +219,7 @@ export function App() {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       senderAlias,
       text,
+      verificationAnswer,
       createdAt: new Date().toISOString(),
       role: target.originalStatus === 'found' ? 'owner_claim' : 'finder_tip',
     };
@@ -211,11 +234,23 @@ export function App() {
     setToast({ message: 'Your message has successfully been sent.' });
   }
 
+  async function handleShareItem(item: BoardItem) {
+    const outcome = await shareOrCopyItemAlert(item);
+    if (outcome === 'copied') {
+      setToast({ message: 'Copied alert for WhatsApp / Colony group!' });
+    } else if (outcome === 'shared') {
+      setToast({ message: 'Shared colony/school alert!' });
+    } else if (outcome === 'failed') {
+      setToast({ message: 'Could not copy alert automatically.' });
+    }
+  }
+
   function handleResetSampleData() {
     const seeded = resetBoardToSamples();
     setItems(seeded);
     setActiveTab('all');
     setActiveCategory('all');
+    setActiveHotspot('all');
     setSearchQuery('');
     setMatchBannerIndex(0);
     setToast({ message: 'Restored sample Indian school & colony board.' });
@@ -241,6 +276,9 @@ export function App() {
             onTabChange={setActiveTab}
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
+            hotspots={hotspots}
+            activeHotspot={activeHotspot}
+            onHotspotChange={setActiveHotspot}
             counts={counts}
           />
 
@@ -278,6 +316,7 @@ export function App() {
                       onConnect={(target) => setConnectItemId(target.id)}
                       onMarkReturned={handleMarkReturned}
                       onRestoreActive={handleRestoreActive}
+                      onShareAlert={handleShareItem}
                       onReviewMatch={(match) => setReviewMatchId(match.id)}
                     />
                   ))}
@@ -301,19 +340,23 @@ export function App() {
                     : 'No matching items found'}
                 </h3>
                 <p className="font-body text-[13px] text-on-surface-variant max-w-[30ch]">
-                  {searchQuery || activeCategory !== 'all'
+                  {searchQuery || activeCategory !== 'all' || activeHotspot !== 'all'
                     ? 'Try clearing your search or switching back to All items.'
                     : activeTab === 'returned'
                       ? 'Items marked as returned move here once reunited with their owners.'
                       : 'Everything on the board has been claimed or archived.'}
                 </p>
-                {(searchQuery || activeCategory !== 'all' || activeTab !== 'all') && (
+                {(searchQuery ||
+                  activeCategory !== 'all' ||
+                  activeHotspot !== 'all' ||
+                  activeTab !== 'all') && (
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.96 }}
                     onClick={() => {
                       setSearchQuery('');
                       setActiveCategory('all');
+                      setActiveHotspot('all');
                       setActiveTab('all');
                     }}
                     className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 py-1.5 rounded-full bg-primary text-on-primary text-[13px] font-semibold cursor-pointer hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

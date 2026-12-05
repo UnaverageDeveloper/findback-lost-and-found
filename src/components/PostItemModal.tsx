@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ImagePlus,
+  KeyRound,
   Loader2,
   Lock,
   Trash2,
@@ -35,6 +37,7 @@ export function PostItemModal({
   const [location, setLocation] = useState('');
   const [occurredAt, setOccurredAt] = useState(() => toDateTimeLocalValue());
   const [description, setDescription] = useState('');
+  const [verificationQuestion, setVerificationQuestion] = useState('');
   const [postedBy, setPostedBy] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>();
   const [photoBytes, setPhotoBytes] = useState<number | null>(null);
@@ -88,6 +91,7 @@ export function PostItemModal({
     setLocation('');
     setOccurredAt(toDateTimeLocalValue());
     setDescription('');
+    setVerificationQuestion('');
     setPostedBy('');
     handleClearPhoto();
     setFormError('');
@@ -125,6 +129,10 @@ export function PostItemModal({
       occurredAt: occurredIso,
       createdAt: nowIso,
       description: description.trim(),
+      verificationQuestion:
+        status === 'found' && verificationQuestion.trim()
+          ? verificationQuestion.trim()
+          : undefined,
       postedBy: postedBy.trim() || 'Neighbor',
       photoUrl: photoDataUrl,
       photoAlt: `${status === 'lost' ? 'Lost' : 'Found'} ${cleanTitle}`,
@@ -327,6 +335,42 @@ export function PostItemModal({
             className="w-full rounded-[10px] border border-outline-variant bg-surface-lowest p-3 font-body text-[14px] leading-[20px] text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
+
+        {/* Secret Verification Question (Found items only) */}
+        <AnimatePresence initial={false}>
+          {status === 'found' && (
+            <motion.div
+              key="verification-question-field"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="overflow-hidden"
+            >
+              <div className="p-3 rounded-[12px] bg-tertiary-container/45 border border-tertiary/25 flex flex-col gap-1.5">
+                <label
+                  htmlFor="report-verification-question"
+                  className="flex items-center gap-1.5 font-body text-[12px] font-semibold text-on-tertiary-container"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-tertiary shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span>Secret verification question (optional)</span>
+                </label>
+                <input
+                  id="report-verification-question"
+                  type="text"
+                  maxLength={120}
+                  value={verificationQuestion}
+                  onChange={(e) => setVerificationQuestion(e.target.value)}
+                  placeholder="e.g. What sticker is on the back? or What name is inside?"
+                  className="w-full rounded-[10px] border border-outline-variant bg-surface-lowest px-3 py-2 font-body text-[13px] text-on-surface placeholder:text-on-surface-variant/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+                <p className="font-body text-[11px] leading-[15px] text-on-tertiary-container/80">
+                  Shown to claimants when they tap &ldquo;This is mine&rdquo; so only the true owner can verify—never reveal your answer publicly.
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Optional Photo Upload (Client-side Compressed Base64) */}
         <div>

@@ -45,7 +45,11 @@ export function BottomSheet({
         aria-labelledby={titleId}
         initial={{ y: '100%', opacity: 0.92 }}
         animate={{ y: 0, opacity: 1 }}
-        exit={{ y: '100%', opacity: 0.85 }}
+        exit={{
+          y: '100%',
+          opacity: 0.85,
+          transition: { duration: 0.16, ease: 'easeOut' },
+        }}
         transition={{
           type: 'spring',
           stiffness: 420,

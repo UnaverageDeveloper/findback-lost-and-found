@@ -110,7 +110,7 @@ describe('FindBack Lost & Found Board', () => {
       target: { value: 'Casio Scientific Calculator fx-991EX' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Tech & Calc' }));
-    fireEvent.change(screen.getByLabelText(/Location/i), {
+    fireEvent.change(within(dialog).getByLabelText(/Location/i), {
       target: { value: 'Maths Lab Corridor' },
     });
     fireEvent.change(screen.getByLabelText(/Short description/i), {
@@ -192,5 +192,99 @@ describe('FindBack Lost & Found Board', () => {
 
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('supports Claim Verification Lock when posting a Found item and claiming it', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Report Item' }));
+    const postDialog = screen.getByRole('dialog', { name: 'Report item' });
+
+    fireEvent.click(within(postDialog).getByRole('button', { name: 'I found this' }));
+    fireEvent.change(within(postDialog).getByLabelText(/Item name/i), {
+      target: { value: 'Sky Blue Geometry Box' },
+    });
+    fireEvent.change(within(postDialog).getByLabelText(/Location/i), {
+      target: { value: 'Main Cafeteria, Table 3' },
+    });
+    fireEvent.change(within(postDialog).getByLabelText(/Secret verification question/i), {
+      target: { value: 'What name is written inside the lid?' },
+    });
+    fireEvent.click(within(postDialog).getByRole('button', { name: 'Post Found Item' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Report item' })).toBeNull()
+    );
+
+    // Secret verification question must NOT be exposed publicly on the board card
+    const cardHeading = screen.getByText('Sky Blue Geometry Box');
+    const card = cardHeading.closest('article')!;
+    expect(card.textContent).not.toContain('What name is written inside the lid?');
+
+    // Clicking "This is mine" highlights the verification question and requires an answer
+    fireEvent.click(within(card).getByRole('button', { name: 'This is mine' }));
+    const connectDialog = screen.getByRole('dialog', { name: 'This is mine' });
+    expect(connectDialog.textContent).toContain('Claim verification lock');
+    expect(connectDialog.textContent).toContain('What name is written inside the lid?');
+
+    fireEvent.change(screen.getByLabelText('Verification or handoff note'), {
+      target: { value: 'Can pick up from gate desk.' },
+    });
+    fireEvent.click(within(connectDialog).getByRole('button', { name: 'Send in-app message' }));
+    expect(connectDialog.textContent).toContain(
+      'Please answer the finder’s verification question before sending.'
+    );
+
+    fireEvent.change(screen.getByLabelText('Answer verification question'), {
+      target: { value: 'Ananya Verma' },
+    });
+    fireEvent.click(within(connectDialog).getByRole('button', { name: 'Send in-app message' }));
+
+    expect(connectDialog.textContent).toContain('Your message has successfully been sent.');
+    expect(connectDialog.textContent).toContain('Verification answer: Ananya Verma');
+  });
+
+  it('filters dynamically by Location Hotspot chips and copies WhatsApp/Colony Share Alert', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: undefined,
+      configurable: true,
+    });
+
+    render(<App />);
+
+    // Dynamic hotspot filter bar shows All Spots + derived hotspots
+    const hotspotGroup = screen.getByRole('group', { name: 'Filter by location hotspot' });
+    expect(hotspotGroup.textContent).toContain('All Spots');
+    expect(hotspotGroup.textContent).toContain('Sports Ground');
+    expect(hotspotGroup.textContent).toContain('Main Gate');
+
+    // Filter to Main Gate
+    fireEvent.click(within(hotspotGroup).getByRole('button', { name: /Main Gate/i }));
+    expect(screen.getByText('1 item')).toBeTruthy();
+    expect(screen.getByText('Oakridge School ID Card & Lanyard')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByText('Casio fx-991EX Scientific Calculator')).toBeNull()
+    );
+
+    // Back to All Spots and share alert for Blue Milton bottle
+    fireEvent.click(within(hotspotGroup).getByRole('button', { name: /All Spots/i }));
+    await waitFor(() => expect(screen.getByText('5 items')).toBeTruthy());
+
+    const bottleCard = screen.getByTestId('item-card-sample-found-milton-bottle');
+    fireEvent.click(within(bottleCard).getByRole('button', { name: 'Share alert' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Copied alert for WhatsApp / Colony group!')).toBeTruthy()
+    );
+    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    const copiedAlert = writeTextMock.mock.calls[0][0] as string;
+    expect(copiedAlert).toContain('Blue Milton Steel Water Bottle');
+    expect(copiedAlert).toContain('Sports Room Bench, Block B');
+    expect(copiedAlert).not.toMatch(/\b\d{10}\b/);
   });
 });

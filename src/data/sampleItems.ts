@@ -45,6 +45,7 @@ export function createSampleItems(): BoardItem[] {
       createdAt: minsAgo(35),
       description:
         'Found a matte blue Milton-style insulated steel bottle near the basketball court bench after games period.',
+      verificationQuestion: 'What mark or sticker is near the bottom of the bottle?',
       postedBy: 'Coach Verma',
       photoUrl: waterBottleImg,
       illustration: 'milton_bottle',
@@ -94,6 +95,7 @@ export function createSampleItems(): BoardItem[] {
       createdAt: hoursAgo(5),
       description:
         'Student ID card inside a clear sleeve on a navy woven lanyard. Deposited safely at Gate 1 security register.',
+      verificationQuestion: 'Which grade section and house color appear on the ID card?',
       postedBy: 'Guard Mishra',
       illustration: 'school_id',
       photoAlt: 'Illustration of a school ID card attached to a navy lanyard',

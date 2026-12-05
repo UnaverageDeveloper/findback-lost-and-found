@@ -5,12 +5,18 @@ import {
   Cpu,
   GlassWater,
   KeyRound,
+  MapPin,
   PackageCheck,
   Search,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { CategoryFilter, CategoryId, FilterTab } from '../types/lostAndFound';
+import type {
+  CategoryFilter,
+  CategoryId,
+  FilterTab,
+  LocationHotspot,
+} from '../types/lostAndFound';
 import { CATEGORIES } from '../data/sampleItems';
 
 interface BoardHeaderProps {
@@ -20,6 +26,9 @@ interface BoardHeaderProps {
   onTabChange: (tab: FilterTab) => void;
   activeCategory: CategoryFilter;
   onCategoryChange: (category: CategoryFilter) => void;
+  hotspots: LocationHotspot[];
+  activeHotspot: string;
+  onHotspotChange: (hotspotId: string) => void;
   counts: {
     all: number;
     lost: number;
@@ -43,6 +52,9 @@ export function BoardHeader({
   onTabChange,
   activeCategory,
   onCategoryChange,
+  hotspots,
+  activeHotspot,
+  onHotspotChange,
   counts,
 }: BoardHeaderProps) {
   const tabs: Array<{
@@ -210,6 +222,53 @@ export function BoardHeader({
           );
         })}
       </div>
+
+      {/* Quick Location Hotspot Filter Bar (dynamically derived from active items) */}
+      {hotspots.length > 0 && activeTab !== 'returned' && (
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 pt-0.5"
+          role="group"
+          aria-label="Filter by location hotspot"
+        >
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            aria-pressed={activeHotspot === 'all'}
+            onClick={() => onHotspotChange('all')}
+            className={`inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-full text-[11px] font-semibold leading-[14px] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              activeHotspot === 'all'
+                ? 'bg-secondary-container text-on-secondary-container border border-secondary/30'
+                : 'bg-surface-low/80 text-on-surface-variant border border-outline-variant/80 hover:bg-surface-container'
+            }`}
+          >
+            <MapPin className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>All Spots</span>
+          </motion.button>
+
+          {hotspots.map((spot) => {
+            const isSelected = activeHotspot === spot.id;
+            return (
+              <motion.button
+                key={spot.id}
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                aria-pressed={isSelected}
+                onClick={() => onHotspotChange(spot.id)}
+                className={`inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-full text-[11px] font-semibold leading-[14px] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  isSelected
+                    ? 'bg-secondary-container text-on-secondary-container border border-secondary/30'
+                    : 'bg-surface-low/80 text-on-surface-variant border border-outline-variant/80 hover:bg-surface-container'
+                }`}
+              >
+                <span>{spot.label}</span>
+                <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                  {spot.count}
+                </span>
+              </motion.button>
+            );
+          })}
+        </div>
+      )}
     </header>
   );
 }

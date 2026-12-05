@@ -23,6 +23,7 @@ export interface ItemMessage {
   id: string;
   senderAlias: string;
   text: string;
+  verificationAnswer?: string;
   createdAt: string;
   role: 'owner_claim' | 'finder_tip' | 'poster_note';
 }
@@ -38,6 +39,7 @@ export interface BoardItem {
   createdAt: string;
   returnedAt?: string;
   description: string;
+  verificationQuestion?: string;
   postedBy: string;
   photoUrl?: string;
   illustration?: IllustrationKind;
@@ -52,4 +54,10 @@ export interface MatchSuggestion {
   matchedKeywords: string[];
   sameCategory: boolean;
   score: number;
+}
+
+export interface LocationHotspot {
+  id: string;
+  label: string;
+  count: number;
 }
