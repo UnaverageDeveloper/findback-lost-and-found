@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@theme {
+  /* Semantic Lost / Found Status Tokens (from Stitch FindBack Design System) */
+  --color-lost: #C2410C;
+  --color-on-lost: #FFFFFF;
+  --color-lost-container: #FFF1E6;
+  --color-on-lost-container: #7C2D12;
+
+  --color-found: #047857;
+  --color-on-found: #FFFFFF;
+  --color-found-container: #E6F6EE;
+  --color-on-found-container: #064E3B;
+
+  /* Civic Slate-Blue Primary & Warm-Ivory Surfaces */
+  --color-primary: #00324B;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #1B4965;
+  --color-on-primary-container: #E5F2FF;
+
+  --color-secondary: #51606D;
+  --color-secondary-container: #D4E4F4;
+  --color-on-secondary-container: #0E1D28;
+
+  --color-tertiary: #7D5725;
+  --color-tertiary-container: #FFEEDE;
+  --color-on-tertiary-container: #2A1700;
+
+  --color-error: #BA1A1A;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #410002;
+
+  --color-surface: #FAF7F0;
+  --color-surface-dim: #E8E2D5;
+  --color-surface-lowest: #FFFFFF;
+  --color-surface-low: #F3EFE4;
+  --color-surface-container: #ECE7DA;
+  --color-surface-high: #E4DEC0;
+  --color-on-surface: #1A1C1E;
+  --color-on-surface-variant: #454749;
+  --color-outline: #767779;
+  --color-outline-variant: #D5CFC2;
+  --color-inverse-surface: #2F3133;
+  --color-inverse-on-surface: #F0F0F3;
+  --color-inverse-primary: #A1CCED;
+
+  /* Typography Pairing */
+  --font-display: "Wix Madefor Display", system-ui, -apple-system, sans-serif;
+  --font-headline: "Wix Madefor Display", system-ui, -apple-system, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Easing & Timing */
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet-enter: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  color-scheme: light;
+  font-family: var(--font-body);
+  background-color: #E8E3D9;
+  color: #1A1C1E;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sheet-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sheet-enter {
+  animation: sheet-slide-up 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.animate-backdrop-enter {
+  animation: fade-in 180ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-enter,
+  .animate-backdrop-enter {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
