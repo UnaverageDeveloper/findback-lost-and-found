@@ -9,7 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { BoardItem, CategoryId, OriginalStatus } from '../types/lostAndFound';
-import { CATEGORIES } from '../data/sampleItems';
+import { CATEGORIES, DEMO_PHOTO_PRESETS } from '../data/sampleItems';
 import { compressImageToBase64 } from '../utils/imageCompression';
 import { toDateTimeLocalValue } from '../utils/timeFormat';
 import { BottomSheet } from './BottomSheet';
@@ -41,6 +41,7 @@ export function PostItemModal({
   const [postedBy, setPostedBy] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>();
   const [photoBytes, setPhotoBytes] = useState<number | null>(null);
+  const [photoPresetLabel, setPhotoPresetLabel] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [formError, setFormError] = useState('');
@@ -66,12 +67,14 @@ export function PostItemModal({
       const result = await compressImageToBase64(file);
       setPhotoDataUrl(result.dataUrl);
       setPhotoBytes(result.approximateBytes);
+      setPhotoPresetLabel(null);
     } catch (err) {
       setPhotoError(
         err instanceof Error ? err.message : 'Unable to process image.'
       );
       setPhotoDataUrl(undefined);
       setPhotoBytes(null);
+      setPhotoPresetLabel(null);
     } finally {
       setCompressing(false);
     }
@@ -80,7 +83,16 @@ export function PostItemModal({
   function handleClearPhoto() {
     setPhotoDataUrl(undefined);
     setPhotoBytes(null);
+    setPhotoPresetLabel(null);
     setPhotoError('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  function handleSelectDemoPreset(preset: (typeof DEMO_PHOTO_PRESETS)[number]) {
+    setPhotoError('');
+    setPhotoDataUrl(preset.src);
+    setPhotoBytes(null);
+    setPhotoPresetLabel(preset.label);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
@@ -417,11 +429,17 @@ export function PostItemModal({
                 />
                 <div className="min-w-0">
                   <p className="font-body text-[13px] font-semibold text-on-surface truncate">
-                    Photo attached
+                    {photoPresetLabel
+                      ? `Demo photo: ${photoPresetLabel}`
+                      : 'Photo attached'}
                   </p>
-                  {photoBytes !== null && (
+                  {photoBytes !== null ? (
                     <p className="font-mono text-[11px] text-on-surface-variant tabular-nums">
                       Compressed to {Math.max(1, Math.round(photoBytes / 1024))} KB
+                    </p>
+                  ) : (
+                    <p className="font-body text-[11px] text-on-surface-variant">
+                      Sample preset ready to post
                     </p>
                   )}
                 </div>
@@ -442,6 +460,40 @@ export function PostItemModal({
               {photoError}
             </p>
           )}
+
+          {/* 1-Tap Demo Photo Presets */}
+          <div className="mt-2 flex flex-col gap-1.5">
+            <span className="font-body text-[11px] font-medium text-on-surface-variant">
+              Or try a sample photo:
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_PHOTO_PRESETS.map((preset) => {
+                const isSelected = photoDataUrl === preset.src;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectDemoPreset(preset)}
+                    className={`flex items-center gap-1.5 min-h-[40px] p-1.5 rounded-[10px] border text-left cursor-pointer transition-colors duration-120 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      isSelected
+                        ? 'bg-primary/8 border-primary ring-1 ring-primary/30 text-primary'
+                        : 'bg-surface-low/70 border-outline-variant text-on-surface-variant hover:bg-surface-low hover:text-on-surface'
+                    }`}
+                  >
+                    <img
+                      src={preset.src}
+                      alt=""
+                      className="w-7 h-7 rounded-[6px] object-cover shrink-0 bg-surface-lowest"
+                    />
+                    <span className="font-body text-[11px] font-semibold leading-[13px] truncate">
+                      {preset.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 px-3 py-2 rounded-[8px] bg-surface border border-outline-variant/60 text-on-surface-variant">

@@ -45,20 +45,20 @@ export function ItemCard({
 
   return (
     <motion.article
-      layout
-      initial={{ opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      layout="position"
+      initial={{ opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1 }}
       exit={{
         opacity: 0,
-        y: -6,
         scale: 0.96,
-        transition: { duration: 0.14, ease: 'easeOut' },
+        transition: { duration: 0.13, ease: 'easeOut' },
       }}
       transition={{
         type: 'spring',
-        stiffness: 440,
-        damping: 32,
-        mass: 0.8,
+        stiffness: 460,
+        damping: 34,
+        mass: 0.75,
+        opacity: { duration: 0.13 },
       }}
       data-testid={`item-card-${item.id}`}
       className={`flex flex-col gap-3 p-4 rounded-[16px] bg-surface-lowest border ${

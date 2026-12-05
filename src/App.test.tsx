@@ -50,7 +50,9 @@ describe('FindBack Lost & Found Board', () => {
     // Lost tab
     fireEvent.click(screen.getByRole('tab', { name: /Lost/i }));
     expect(screen.getByText('2 items')).toBeTruthy();
-    expect(screen.getByText('Casio fx-991EX Scientific Calculator')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Casio fx-991EX Scientific Calculator')).toBeTruthy()
+    );
 
     // Found tab
     fireEvent.click(screen.getByRole('tab', { name: /Found/i }));
@@ -59,14 +61,18 @@ describe('FindBack Lost & Found Board', () => {
     // Returned archive tab
     fireEvent.click(screen.getByRole('tab', { name: /Returned/i }));
     expect(screen.getByText('1 item')).toBeTruthy();
-    expect(screen.getByText('Tortoiseshell Reading Glasses & Case')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Tortoiseshell Reading Glasses & Case')).toBeTruthy()
+    );
 
     // Back to All + Category pill filter
     fireEvent.click(screen.getByRole('tab', { name: /All/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Keys & IDs' }));
     expect(screen.getByText('2 items')).toBeTruthy();
-    expect(screen.getByText('Oakridge School ID Card & Lanyard')).toBeTruthy();
-    expect(screen.getByText('Brass House Keys & Colony Gate Fob')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByText('Oakridge School ID Card & Lanyard')).toBeTruthy();
+      expect(screen.getByText('Brass House Keys & Colony Gate Fob')).toBeTruthy();
+    });
   });
 
   it('saves privacy-safe per-item verification messages without exposing phone or email', () => {
@@ -123,13 +129,20 @@ describe('FindBack Lost & Found Board', () => {
     expect(banner.textContent).toContain('1 of 2');
   });
 
-  it('moves an item to Returned archive in one tap and supports Undo', async () => {
+  it('moves an item to Returned archive in one tap, updates stats pill, and supports Undo', async () => {
     render(<App />);
+
+    expect(screen.getByText('1 Reunited · 5 Active')).toBeTruthy();
 
     const calcCard = screen.getByTestId('item-card-sample-lost-casio-calc');
     fireEvent.click(within(calcCard).getByRole('button', { name: 'Mark returned' }));
 
     expect(screen.getByText('4 items')).toBeTruthy();
+    expect(screen.getByText('2 Reunited · 4 Active')).toBeTruthy();
+    expect(
+      screen.getByText(/Reunited! "Casio fx-991EX Scientific Calculator" moved to Returned archive./i)
+    ).toBeTruthy();
+
     await waitFor(() =>
       expect(screen.queryByTestId('item-card-sample-lost-casio-calc')).toBeNull()
     );
@@ -137,13 +150,18 @@ describe('FindBack Lost & Found Board', () => {
     // Verify in Returned archive tab
     fireEvent.click(screen.getByRole('tab', { name: /Returned/i }));
     expect(screen.getByText('2 items')).toBeTruthy();
-    expect(screen.getByText('Casio fx-991EX Scientific Calculator')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Casio fx-991EX Scientific Calculator')).toBeTruthy()
+    );
 
     // Undo restores it back to active board
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     fireEvent.click(screen.getByRole('tab', { name: /All/i }));
     expect(screen.getByText('5 items')).toBeTruthy();
-    expect(screen.getByTestId('item-card-sample-lost-casio-calc')).toBeTruthy();
+    expect(screen.getByText('1 Reunited · 5 Active')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByTestId('item-card-sample-lost-casio-calc')).toBeTruthy()
+    );
   });
 
   it('compresses uploaded images client-side to JPEG base64 under size budget', async () => {
@@ -286,5 +304,43 @@ describe('FindBack Lost & Found Board', () => {
     expect(copiedAlert).toContain('Blue Milton Steel Water Bottle');
     expect(copiedAlert).toContain('Sports Room Bench, Block B');
     expect(copiedAlert).not.toMatch(/\b\d{10}\b/);
+  });
+
+  it('attaches 1-tap Demo Photo Presets in PostItemModal and offers Clear all filters on empty results', async () => {
+    render(<App />);
+
+    // Open PostItemModal and attach a Demo Photo Preset in 1 tap
+    fireEvent.click(screen.getByRole('button', { name: 'Report Item' }));
+    const postDialog = screen.getByRole('dialog', { name: 'Report item' });
+
+    expect(postDialog.textContent).toContain('Or try a sample photo:');
+    fireEvent.click(within(postDialog).getByRole('button', { name: 'House Keys' }));
+    expect(postDialog.textContent).toContain('Demo photo: House Keys');
+
+    fireEvent.change(within(postDialog).getByLabelText(/Item name/i), {
+      target: { value: 'Silver Gate Keyring' },
+    });
+    fireEvent.change(within(postDialog).getByLabelText(/Location/i), {
+      target: { value: 'Main Gate' },
+    });
+    fireEvent.click(within(postDialog).getByRole('button', { name: 'Post Lost Item' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Report item' })).toBeNull()
+    );
+    expect(screen.getByText('Silver Gate Keyring')).toBeTruthy();
+
+    // Combine Lost + Books & Glasses + Main Gate -> 0 results -> Clear all filters
+    fireEvent.click(screen.getByRole('tab', { name: /Lost/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Books & Glasses' }));
+    const hotspotGroup = screen.getByRole('group', { name: 'Filter by location hotspot' });
+    fireEvent.click(within(hotspotGroup).getByRole('button', { name: /Main Gate/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText('No items match these filters')).toBeTruthy()
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+    await waitFor(() => expect(screen.getByText('6 items')).toBeTruthy());
   });
 });

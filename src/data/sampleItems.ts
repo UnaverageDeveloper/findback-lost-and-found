@@ -3,6 +3,34 @@ import waterBottleImg from '../assets/items/item_water_bottle.jpg';
 import houseKeysImg from '../assets/items/item_house_keys.jpg';
 import glassesCaseImg from '../assets/items/item_glasses_case.jpg';
 
+export interface DemoPhotoPreset {
+  id: string;
+  label: string;
+  src: string;
+  alt: string;
+}
+
+export const DEMO_PHOTO_PRESETS: DemoPhotoPreset[] = [
+  {
+    id: 'preset-bottle',
+    label: 'Water Bottle',
+    src: waterBottleImg,
+    alt: 'Blue insulated stainless steel water bottle on a wooden bench',
+  },
+  {
+    id: 'preset-keys',
+    label: 'House Keys',
+    src: houseKeysImg,
+    alt: 'Brass house keys and green gate fob on a woven terracotta strap',
+  },
+  {
+    id: 'preset-glasses',
+    label: 'Glasses Case',
+    src: glassesCaseImg,
+    alt: 'Tan leather eyeglasses case beside tortoiseshell reading glasses',
+  },
+];
+
 export interface CategoryMeta {
   id: CategoryId;
   label: string;

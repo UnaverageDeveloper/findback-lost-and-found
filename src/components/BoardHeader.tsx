@@ -1,14 +1,15 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   BookOpen,
   Briefcase,
+  CheckCircle2,
   Cpu,
   GlassWater,
   KeyRound,
   MapPin,
   PackageCheck,
   Search,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import type {
@@ -69,9 +70,38 @@ export function BoardHeader({
     { id: 'returned', label: 'Returned', count: counts.returned },
   ];
 
+  const tabRefs = useRef<Record<FilterTab, HTMLButtonElement | null>>({
+    all: null,
+    lost: null,
+    found: null,
+    returned: null,
+  });
+
+  const [pillMetrics, setPillMetrics] = useState<{
+    x: number;
+    width: number;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    const activeEl = tabRefs.current[activeTab];
+    if (!activeEl) return;
+
+    const updateMetrics = () => {
+      const width = activeEl.offsetWidth;
+      if (width > 0) {
+        // Tab track has p-1 (4px padding), so offsetLeft - 4 aligns relative to inner track
+        setPillMetrics({ x: Math.max(0, activeEl.offsetLeft - 4), width });
+      }
+    };
+
+    updateMetrics();
+    window.addEventListener('resize', updateMetrics);
+    return () => window.removeEventListener('resize', updateMetrics);
+  }, [activeTab, counts.all, counts.lost, counts.found, counts.returned]);
+
   return (
     <header className="sticky top-0 z-30 bg-[#FAF7F0]/85 backdrop-blur-md border-b border-outline-variant/80 shadow-[0_1px_12px_rgba(26,28,30,0.04)] px-4 pt-3 pb-3 flex flex-col gap-3">
-      {/* Single Brand Anchor + Privacy Relay Indicator */}
+      {/* Single Brand Anchor + Tactile Community Impact Pill */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-[10px] bg-primary text-on-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex items-center justify-center shrink-0">
@@ -87,15 +117,19 @@ export function BoardHeader({
           </div>
         </div>
 
-        <span
-          title="In-app message relay keeps phone numbers and emails private"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-lowest/80 border border-outline-variant/90 text-on-surface-variant shadow-[0_1px_2px_rgba(26,28,30,0.04)] shrink-0"
+        <motion.div
+          key={counts.returned}
+          initial={{ scale: 0.94 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+          aria-label={`${counts.returned} Reunited and ${counts.all} Active items`}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-found-container/85 border border-found/25 text-on-found-container shadow-[0_1px_2px_rgba(4,120,87,0.08)] shrink-0"
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-found" strokeWidth={2} aria-hidden="true" />
-          <span className="font-body text-[12px] font-semibold leading-[16px]">
-            Relay Safe
+          <CheckCircle2 className="w-3.5 h-3.5 text-found shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span className="font-mono text-[11px] font-semibold leading-[16px] tabular-nums whitespace-nowrap">
+            {counts.returned} Reunited · {counts.all} Active
           </span>
-        </span>
+        </motion.div>
       </div>
 
       {/* Instant Search Bar */}
@@ -129,51 +163,56 @@ export function BoardHeader({
         )}
       </div>
 
-      {/* Segmented Status Filter + Returned Archive Tab with Motion Spring Indicator */}
+      {/* Segmented Status Filter + Returned Archive Tab (scroll-independent horizontal spring indicator) */}
       <div
         role="tablist"
         aria-label="Filter items by status"
-        className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-1 p-1 rounded-[12px] bg-surface-low/90 border border-outline-variant/75"
+        className="relative grid grid-cols-[minmax(0,0.85fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-1 p-1 rounded-[12px] bg-surface-low/90 border border-outline-variant/75"
       >
+        {pillMetrics && (
+          <motion.span
+            aria-hidden="true"
+            initial={false}
+            animate={{ x: pillMetrics.x, width: pillMetrics.width }}
+            transition={{
+              type: 'spring',
+              stiffness: 520,
+              damping: 38,
+              mass: 0.7,
+            }}
+            className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-[8px] bg-surface-lowest shadow-[0_1px_3px_rgba(26,28,30,0.09)]"
+          />
+        )}
+
         {tabs.map((tab) => {
           const isSelected = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={isSelected}
               onClick={() => onTabChange(tab.id)}
-              className={`relative flex items-center justify-center gap-1 min-h-[38px] px-1.5 py-1.5 rounded-[8px] text-[12px] font-semibold leading-[16px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={`relative z-10 flex items-center justify-center gap-1 min-h-[38px] px-1.5 py-1.5 rounded-[8px] text-[12px] font-semibold leading-[16px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-120 ${
                 isSelected
-                  ? 'text-on-surface'
+                  ? pillMetrics
+                    ? 'text-on-surface'
+                    : 'bg-surface-lowest text-on-surface shadow-[0_1px_3px_rgba(26,28,30,0.09)]'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              {isSelected && (
-                <motion.span
-                  layoutId="active-status-pill"
-                  transition={{
-                    type: 'spring',
-                    stiffness: 520,
-                    damping: 38,
-                    mass: 0.7,
-                  }}
-                  className="absolute inset-0 rounded-[8px] bg-surface-lowest shadow-[0_1px_3px_rgba(26,28,30,0.09)]"
+              {tab.dotClass && (
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${tab.dotClass}`}
                   aria-hidden="true"
                 />
               )}
-              <span className="relative z-10 flex items-center justify-center gap-1">
-                {tab.dotClass && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${tab.dotClass}`}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{tab.label}</span>
-                <span className="font-mono text-[11px] font-medium opacity-80 tabular-nums shrink-0">
-                  {tab.count}
-                </span>
+              <span>{tab.label}</span>
+              <span className="font-mono text-[11px] font-medium opacity-80 tabular-nums shrink-0">
+                {tab.count}
               </span>
             </button>
           );

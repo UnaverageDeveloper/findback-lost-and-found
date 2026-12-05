@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { ArchiveRestore, Plus, SearchX, ShieldCheck } from 'lucide-react';
+import {
+  ArchiveRestore,
+  CheckCircle2,
+  Plus,
+  SearchX,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import type {
   BoardItem,
   CategoryFilter,
@@ -26,13 +33,17 @@ import { MatchReviewDrawer } from './components/MatchReviewDrawer';
 
 interface ToastState {
   message: string;
+  tone?: 'default' | 'celebration';
   undoItems?: BoardItem[];
 }
+
+const TAB_ORDER: FilterTab[] = ['all', 'lost', 'found', 'returned'];
 
 export function App() {
   const [items, setItems] = useState<BoardItem[]>(() => loadBoardItems());
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
+  const [tabDirection, setTabDirection] = useState<number>(1);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [activeHotspot, setActiveHotspot] = useState<string>('all');
 
@@ -135,12 +146,32 @@ export function App() {
     [possibleMatches, reviewMatchId]
   );
 
+  function handleTabChange(nextTab: FilterTab) {
+    if (nextTab === activeTab) return;
+    const prevIdx = TAB_ORDER.indexOf(activeTab);
+    const nextIdx = TAB_ORDER.indexOf(nextTab);
+    setTabDirection(nextIdx >= prevIdx ? 1 : -1);
+    setActiveTab(nextTab);
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }
+
+  function handleClearAllFilters() {
+    setSearchQuery('');
+    setActiveCategory('all');
+    setActiveHotspot('all');
+    if (activeTab !== 'all') {
+      handleTabChange('all');
+    }
+  }
+
   function handleAddItem(newItem: BoardItem) {
     const nextItems = [newItem, ...items];
     setItems(nextItems);
     setIsPostOpen(false);
     if (activeTab === 'returned') {
-      setActiveTab('all');
+      handleTabChange('all');
     }
 
     const updatedMatches = findPossibleMatches(nextItems);
@@ -171,7 +202,8 @@ export function App() {
       )
     );
     setToast({
-      message: `Moved "${target.title}" to Returned archive.`,
+      message: `Reunited! "${target.title}" moved to Returned archive.`,
+      tone: 'celebration',
       undoItems: previous,
     });
   }
@@ -187,7 +219,8 @@ export function App() {
       )
     );
     setToast({
-      message: 'Marked matched pair as returned.',
+      message: 'Reunited! Marked matched pair as returned.',
+      tone: 'celebration',
       undoItems: previous,
     });
   }
@@ -248,6 +281,7 @@ export function App() {
   function handleResetSampleData() {
     const seeded = resetBoardToSamples();
     setItems(seeded);
+    setTabDirection(-1);
     setActiveTab('all');
     setActiveCategory('all');
     setActiveHotspot('all');
@@ -255,6 +289,14 @@ export function App() {
     setMatchBannerIndex(0);
     setToast({ message: 'Restored sample Indian school & colony board.' });
   }
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    activeCategory !== 'all' ||
+    activeHotspot !== 'all' ||
+    activeTab === 'lost' ||
+    activeTab === 'found' ||
+    (activeTab === 'returned' && counts.returned > 0);
 
   const sectionHeading =
     activeTab === 'returned'
@@ -265,6 +307,8 @@ export function App() {
           ? 'Found items'
           : 'Recent board posts';
 
+  const isCelebrationToast = toast?.tone === 'celebration';
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen w-full bg-[#E8E3D9]">
@@ -273,7 +317,7 @@ export function App() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={handleTabChange}
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
             hotspots={hotspots}
@@ -282,7 +326,7 @@ export function App() {
             counts={counts}
           />
 
-          <main className="flex-1 px-4 pt-4 flex flex-col gap-4">
+          <main className="flex-1 px-4 pt-4 flex flex-col gap-4 overflow-x-hidden">
             <AnimatePresence initial={false}>
               {activeTab !== 'returned' && possibleMatches.length > 0 && (
                 <PossibleMatchBanner
@@ -305,67 +349,77 @@ export function App() {
               </span>
             </div>
 
-            {filteredItems.length > 0 ? (
-              <motion.div layout className="grid grid-cols-1 gap-3">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {filteredItems.map((item) => (
-                    <ItemCard
-                      key={item.id}
-                      item={item}
-                      match={matchByItemId.get(item.id)}
-                      onConnect={(target) => setConnectItemId(target.id)}
-                      onMarkReturned={handleMarkReturned}
-                      onRestoreActive={handleRestoreActive}
-                      onShareAlert={handleShareItem}
-                      onReviewMatch={(match) => setReviewMatchId(match.id)}
-                    />
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            ) : (
+            <AnimatePresence mode="wait" custom={tabDirection} initial={false}>
               <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="flex flex-col items-center justify-center text-center py-10 px-4 gap-2.5 rounded-[16px] bg-surface-low border border-outline-variant"
+                key={activeTab}
+                custom={tabDirection}
+                initial={{ opacity: 0, x: tabDirection * 22 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{
+                  opacity: 0,
+                  x: tabDirection * -22,
+                  transition: { duration: 0.11, ease: 'easeOut' },
+                }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 460,
+                  damping: 36,
+                  mass: 0.7,
+                  opacity: { duration: 0.14 },
+                }}
               >
-                <SearchX
-                  className="w-9 h-9 text-on-surface-variant"
-                  strokeWidth={1.6}
-                  aria-hidden="true"
-                />
-                <h3 className="font-headline text-[16px] font-semibold text-on-surface">
-                  {activeTab === 'returned'
-                    ? 'No returned items match'
-                    : 'No matching items found'}
-                </h3>
-                <p className="font-body text-[13px] text-on-surface-variant max-w-[30ch]">
-                  {searchQuery || activeCategory !== 'all' || activeHotspot !== 'all'
-                    ? 'Try clearing your search or switching back to All items.'
-                    : activeTab === 'returned'
-                      ? 'Items marked as returned move here once reunited with their owners.'
-                      : 'Everything on the board has been claimed or archived.'}
-                </p>
-                {(searchQuery ||
-                  activeCategory !== 'all' ||
-                  activeHotspot !== 'all' ||
-                  activeTab !== 'all') && (
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => {
-                      setSearchQuery('');
-                      setActiveCategory('all');
-                      setActiveHotspot('all');
-                      setActiveTab('all');
-                    }}
-                    className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 py-1.5 rounded-full bg-primary text-on-primary text-[13px] font-semibold cursor-pointer hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    Show all active items
-                  </motion.button>
+                {filteredItems.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-3">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {filteredItems.map((item) => (
+                        <ItemCard
+                          key={item.id}
+                          item={item}
+                          match={matchByItemId.get(item.id)}
+                          onConnect={(target) => setConnectItemId(target.id)}
+                          onMarkReturned={handleMarkReturned}
+                          onRestoreActive={handleRestoreActive}
+                          onShareAlert={handleShareItem}
+                          onReviewMatch={(match) => setReviewMatchId(match.id)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-center py-10 px-4 gap-2.5 rounded-[16px] bg-surface-low border border-outline-variant">
+                    <SearchX
+                      className="w-9 h-9 text-on-surface-variant"
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                    />
+                    <h3 className="font-headline text-[16px] font-semibold text-on-surface">
+                      {hasActiveFilters
+                        ? 'No items match these filters'
+                        : activeTab === 'returned'
+                          ? 'No returned items yet'
+                          : 'No active items on the board'}
+                    </h3>
+                    <p className="font-body text-[13px] text-on-surface-variant max-w-[30ch]">
+                      {hasActiveFilters
+                        ? 'Clear one or more active filters to view all items on the board.'
+                        : activeTab === 'returned'
+                          ? 'Items marked as returned move here once reunited with their owners.'
+                          : 'Everything on the board has been claimed or archived.'}
+                    </p>
+                    {hasActiveFilters && (
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.96 }}
+                        onClick={handleClearAllFilters}
+                        className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 py-1.5 rounded-full bg-primary text-on-primary text-[13px] font-semibold cursor-pointer hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        Clear all filters
+                      </motion.button>
+                    )}
+                  </div>
                 )}
               </motion.div>
-            )}
+            </AnimatePresence>
 
             <footer className="mt-3 pt-4 pb-2 border-t border-outline-variant/60 flex flex-col items-center gap-2.5 text-center">
               <p className="inline-flex items-center justify-center gap-1.5 font-body text-[12px] leading-[16px] text-on-surface-variant">
@@ -405,7 +459,7 @@ export function App() {
             </motion.button>
           </div>
 
-          {/* Non-blocking Status / Undo Toast */}
+          {/* Non-blocking Status / Celebratory Reunited Toast */}
           <AnimatePresence>
             {toast && (
               <motion.div
@@ -418,11 +472,34 @@ export function App() {
                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
                 className="fixed bottom-20 inset-x-0 z-40 max-w-md mx-auto px-4 pointer-events-none"
               >
-                <div className="pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[12px] bg-inverse-surface text-inverse-on-surface shadow-lg">
-                  <span className="font-body text-[13px] leading-[18px]">
-                    {toast.message}
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
+                <div
+                  className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[12px] shadow-lg ${
+                    isCelebrationToast
+                      ? 'bg-found text-on-found border border-white/20 shadow-[0_10px_28px_rgba(4,120,87,0.32)]'
+                      : 'bg-inverse-surface text-inverse-on-surface'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {isCelebrationToast && (
+                      <motion.span
+                        initial={{ scale: 0.5, rotate: -15 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+                        className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0"
+                        aria-hidden="true"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-white" strokeWidth={2.2} />
+                      </motion.span>
+                    )}
+                    {isCelebrationToast && (
+                      <CheckCircle2 className="sr-only" aria-hidden="true" />
+                    )}
+                    <span className="font-body text-[13px] font-medium leading-[18px]">
+                      {toast.message}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 shrink-0">
                     {toast.undoItems && (
                       <button
                         type="button"
@@ -430,7 +507,11 @@ export function App() {
                           if (toast.undoItems) setItems(toast.undoItems);
                           setToast(null);
                         }}
-                        className="font-body text-[12px] font-semibold text-inverse-primary hover:underline cursor-pointer"
+                        className={`font-body text-[12px] font-semibold hover:underline cursor-pointer ${
+                          isCelebrationToast
+                            ? 'text-white underline underline-offset-2'
+                            : 'text-inverse-primary'
+                        }`}
                       >
                         Undo
                       </button>
@@ -438,7 +519,11 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setToast(null)}
-                      className="font-body text-[12px] font-medium text-inverse-on-surface/80 hover:text-inverse-on-surface cursor-pointer"
+                      className={`font-body text-[12px] font-medium cursor-pointer ${
+                        isCelebrationToast
+                          ? 'text-white/85 hover:text-white'
+                          : 'text-inverse-on-surface/80 hover:text-inverse-on-surface'
+                      }`}
                     >
                       Dismiss
                     </button>
