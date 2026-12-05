@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
 import { compressImageToBase64 } from './utils/imageCompression';
 
@@ -31,7 +31,7 @@ describe('FindBack Lost & Found Board', () => {
     expect(screen.getByText('5 items')).toBeTruthy();
   });
 
-  it('filters by instant search, Lost/Found/Returned tabs, and horizontal category pills', () => {
+  it('filters by instant search, Lost/Found/Returned tabs, and horizontal category pills', async () => {
     render(<App />);
 
     // Search filter
@@ -39,7 +39,9 @@ describe('FindBack Lost & Found Board', () => {
     fireEvent.change(searchInput, { target: { value: 'Casio' } });
     expect(screen.getByText('1 item')).toBeTruthy();
     expect(screen.getByText('Casio fx-991EX Scientific Calculator')).toBeTruthy();
-    expect(screen.queryByText('Brass House Keys & Colony Gate Fob')).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByText('Brass House Keys & Colony Gate Fob')).toBeNull()
+    );
 
     // Clear search
     fireEvent.click(screen.getByLabelText('Clear search'));
@@ -120,14 +122,16 @@ describe('FindBack Lost & Found Board', () => {
     expect(banner.textContent).toContain('1 of 2');
   });
 
-  it('moves an item to Returned archive in one tap and supports Undo', () => {
+  it('moves an item to Returned archive in one tap and supports Undo', async () => {
     render(<App />);
 
     const calcCard = screen.getByTestId('item-card-sample-lost-casio-calc');
     fireEvent.click(within(calcCard).getByRole('button', { name: 'Mark returned' }));
 
     expect(screen.getByText('4 items')).toBeTruthy();
-    expect(screen.queryByTestId('item-card-sample-lost-casio-calc')).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByTestId('item-card-sample-lost-casio-calc')).toBeNull()
+    );
 
     // Verify in Returned archive tab
     fireEvent.click(screen.getByRole('tab', { name: /Returned/i }));

@@ -79,7 +79,6 @@ export function ConnectDrawer({
 
   return (
     <BottomSheet
-      isOpen={Boolean(item)}
       onClose={onClose}
       titleId="connect-drawer-title"
       closeLabel="Close message drawer"

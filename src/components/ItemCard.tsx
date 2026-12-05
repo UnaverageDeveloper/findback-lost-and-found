@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import {
   CheckCircle2,
   MapPin,
@@ -37,14 +38,32 @@ export function ItemCard({
         : 'View notes';
 
   const messageCount = item.messages.length;
+  const isActiveMatch = Boolean(match && !isReturned);
 
   return (
-    <article
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 10, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{
+        opacity: 0,
+        y: -6,
+        scale: 0.96,
+        transition: { duration: 0.14, ease: 'easeOut' },
+      }}
+      transition={{
+        type: 'spring',
+        stiffness: 440,
+        damping: 32,
+        mass: 0.8,
+      }}
       data-testid={`item-card-${item.id}`}
       className={`flex flex-col gap-3 p-4 rounded-[16px] bg-surface-lowest border ${
         isReturned
           ? 'border-outline-variant/80 bg-surface-lowest/90'
-          : 'border-outline-variant'
+          : isActiveMatch
+            ? 'border-found/45 shadow-[0_1px_10px_rgba(4,120,87,0.06)]'
+            : 'border-outline-variant'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -55,14 +74,15 @@ export function ItemCard({
             <div className="flex items-center gap-1.5 min-w-0">
               <StatusBadge status={item.status} />
               {match && onReviewMatch && !isReturned && (
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => onReviewMatch(match)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-found-container text-on-found-container border border-found/25 text-[11px] font-semibold leading-[14px] hover:opacity-90 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-found"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-found-container text-on-found-container border border-found/30 text-[11px] font-semibold leading-[14px] hover:opacity-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-found"
                 >
                   <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
                   <span>Match</span>
-                </button>
+                </motion.button>
               )}
             </div>
 
@@ -107,29 +127,33 @@ export function ItemCard({
       {/* Footer Actions: 1 Secondary Action + 1 Primary CTA */}
       <footer className="flex items-center justify-between gap-2 pt-2.5 border-t border-outline-variant/60">
         {!isReturned ? (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={() => onMarkReturned(item.id)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 text-[12px] font-semibold leading-[16px] cursor-pointer hover:bg-surface-container hover:text-on-surface active:scale-[0.97] transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 text-[12px] font-semibold leading-[16px] cursor-pointer hover:bg-surface-container hover:text-on-surface transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <CheckCircle2 className="w-4 h-4 text-found shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>Mark returned</span>
-          </button>
+          </motion.button>
         ) : (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={() => onRestoreActive(item.id)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 text-[12px] font-semibold leading-[16px] cursor-pointer hover:bg-surface-container hover:text-on-surface active:scale-[0.97] transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full bg-surface-low text-on-surface-variant border border-outline-variant/80 text-[12px] font-semibold leading-[16px] cursor-pointer hover:bg-surface-container hover:text-on-surface transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>Restore active</span>
-          </button>
+          </motion.button>
         )}
 
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => onConnect(item)}
-          className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-[12px] font-semibold leading-[16px] cursor-pointer active:scale-[0.97] transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+          className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-[12px] font-semibold leading-[16px] cursor-pointer transition-colors duration-120 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
             isReturned
               ? 'bg-surface-low text-primary border border-outline-variant hover:bg-surface-container'
               : 'bg-primary text-on-primary hover:bg-primary-container'
@@ -137,8 +161,8 @@ export function ItemCard({
         >
           <MessageCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>{connectLabel}</span>
-        </button>
+        </motion.button>
       </footer>
-    </article>
+    </motion.article>
   );
 }

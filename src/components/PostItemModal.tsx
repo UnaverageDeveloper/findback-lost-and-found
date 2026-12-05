@@ -13,7 +13,6 @@ import { toDateTimeLocalValue } from '../utils/timeFormat';
 import { BottomSheet } from './BottomSheet';
 
 interface PostItemModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSubmitItem: (item: BoardItem) => void;
 }
@@ -27,7 +26,6 @@ const LANDMARK_HINTS = [
 ];
 
 export function PostItemModal({
-  isOpen,
   onClose,
   onSubmitItem,
 }: PostItemModalProps) {
@@ -48,13 +46,12 @@ export function PostItemModal({
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
     setOccurredAt(toDateTimeLocalValue());
     setFormError('');
     setPhotoError('');
     const timer = window.setTimeout(() => titleInputRef.current?.focus(), 60);
     return () => window.clearTimeout(timer);
-  }, [isOpen]);
+  }, []);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -140,7 +137,6 @@ export function PostItemModal({
 
   return (
     <BottomSheet
-      isOpen={isOpen}
       onClose={onClose}
       titleId="report-modal-title"
       closeLabel="Close report form"

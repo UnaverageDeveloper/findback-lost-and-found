@@ -22,7 +22,6 @@ export function MatchReviewDrawer({
 
   return (
     <BottomSheet
-      isOpen={Boolean(match)}
       onClose={onClose}
       titleId="match-review-title"
       closeLabel="Close match review"

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ArchiveRestore, Plus, SearchX } from 'lucide-react';
 import type {
   BoardItem,
@@ -229,171 +230,212 @@ export function App() {
           : 'Recent board posts';
 
   return (
-    <div className="min-h-screen w-full bg-[#E8E3D9]">
-      <div className="min-h-screen max-w-md mx-auto bg-surface text-on-surface flex flex-col relative pb-24 sm:border-x sm:border-outline-variant/80 sm:shadow-[0_6px_32px_rgba(26,28,30,0.06)]">
-        <BoardHeader
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
-          counts={counts}
-        />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen w-full bg-[#E8E3D9]">
+        <div className="min-h-screen max-w-md mx-auto bg-surface text-on-surface flex flex-col relative pb-24 sm:border-x sm:border-outline-variant/80 sm:shadow-[0_6px_32px_rgba(26,28,30,0.06)]">
+          <BoardHeader
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            activeCategory={activeCategory}
+            onCategoryChange={setActiveCategory}
+            counts={counts}
+          />
 
-        <main className="flex-1 px-4 pt-4 flex flex-col gap-4">
-          {activeTab !== 'returned' && (
-            <PossibleMatchBanner
-              matches={possibleMatches}
-              activeIndex={matchBannerIndex}
-              onChangeIndex={setMatchBannerIndex}
-              onReviewMatch={(match) => setReviewMatchId(match.id)}
-            />
-          )}
-
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-headline text-[16px] font-semibold leading-[22px] text-on-surface">
-              {sectionHeading}
-            </h2>
-            <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums">
-              {filteredItems.length}{' '}
-              {filteredItems.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
-
-          {filteredItems.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3">
-              {filteredItems.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  match={matchByItemId.get(item.id)}
-                  onConnect={(target) => setConnectItemId(target.id)}
-                  onMarkReturned={handleMarkReturned}
-                  onRestoreActive={handleRestoreActive}
+          <main className="flex-1 px-4 pt-4 flex flex-col gap-4">
+            <AnimatePresence initial={false}>
+              {activeTab !== 'returned' && possibleMatches.length > 0 && (
+                <PossibleMatchBanner
+                  key="possible-match-banner"
+                  matches={possibleMatches}
+                  activeIndex={matchBannerIndex}
+                  onChangeIndex={setMatchBannerIndex}
                   onReviewMatch={(match) => setReviewMatchId(match.id)}
                 />
-              ))}
+              )}
+            </AnimatePresence>
+
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-[16px] font-semibold leading-[22px] text-on-surface">
+                {sectionHeading}
+              </h2>
+              <span className="font-mono text-[12px] font-medium text-on-surface-variant tabular-nums">
+                {filteredItems.length}{' '}
+                {filteredItems.length === 1 ? 'item' : 'items'}
+              </span>
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center text-center py-10 px-4 gap-2.5 rounded-[16px] bg-surface-low border border-outline-variant">
-              <SearchX
-                className="w-9 h-9 text-on-surface-variant"
-                strokeWidth={1.6}
+
+            {filteredItems.length > 0 ? (
+              <motion.div layout className="grid grid-cols-1 gap-3">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {filteredItems.map((item) => (
+                    <ItemCard
+                      key={item.id}
+                      item={item}
+                      match={matchByItemId.get(item.id)}
+                      onConnect={(target) => setConnectItemId(target.id)}
+                      onMarkReturned={handleMarkReturned}
+                      onRestoreActive={handleRestoreActive}
+                      onReviewMatch={(match) => setReviewMatchId(match.id)}
+                    />
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className="flex flex-col items-center justify-center text-center py-10 px-4 gap-2.5 rounded-[16px] bg-surface-low border border-outline-variant"
+              >
+                <SearchX
+                  className="w-9 h-9 text-on-surface-variant"
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+                <h3 className="font-headline text-[16px] font-semibold text-on-surface">
+                  {activeTab === 'returned'
+                    ? 'No returned items match'
+                    : 'No matching items found'}
+                </h3>
+                <p className="font-body text-[13px] text-on-surface-variant max-w-[30ch]">
+                  {searchQuery || activeCategory !== 'all'
+                    ? 'Try clearing your search or switching back to All items.'
+                    : activeTab === 'returned'
+                      ? 'Items marked as returned move here once reunited with their owners.'
+                      : 'Everything on the board has been claimed or archived.'}
+                </p>
+                {(searchQuery || activeCategory !== 'all' || activeTab !== 'all') && (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setActiveCategory('all');
+                      setActiveTab('all');
+                    }}
+                    className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 py-1.5 rounded-full bg-primary text-on-primary text-[13px] font-semibold cursor-pointer hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    Show all active items
+                  </motion.button>
+                )}
+              </motion.div>
+            )}
+
+            <footer className="pt-2 pb-4 flex items-center justify-between gap-2 text-[12px] text-on-surface-variant border-t border-outline-variant/50 mt-2">
+              <span>Private relay · No phone or email exposed</span>
+              <button
+                type="button"
+                onClick={handleResetSampleData}
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              >
+                <ArchiveRestore className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Reset sample data</span>
+              </button>
+            </footer>
+          </main>
+
+          {/* KokonutUI-Style Floating '+ Report Item' Action Pill */}
+          <div className="fixed bottom-5 inset-x-0 z-30 pointer-events-none max-w-md mx-auto px-4 flex justify-end">
+            <motion.button
+              type="button"
+              onClick={() => setIsPostOpen(true)}
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+              className="pointer-events-auto relative overflow-hidden inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-full bg-primary text-on-primary border border-white/15 shadow-[0_8px_24px_rgba(0,50,75,0.28)] hover:bg-primary-container cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <span
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent shimmer-sweep"
                 aria-hidden="true"
               />
-              <h3 className="font-headline text-[16px] font-semibold text-on-surface">
-                {activeTab === 'returned'
-                  ? 'No returned items match'
-                  : 'No matching items found'}
-              </h3>
-              <p className="font-body text-[13px] text-on-surface-variant max-w-[30ch]">
-                {searchQuery || activeCategory !== 'all'
-                  ? 'Try clearing your search or switching back to All items.'
-                  : activeTab === 'returned'
-                    ? 'Items marked as returned move here once reunited with their owners.'
-                    : 'Everything on the board has been claimed or archived.'}
-              </p>
-              {(searchQuery || activeCategory !== 'all' || activeTab !== 'all') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setActiveCategory('all');
-                    setActiveTab('all');
-                  }}
-                  className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 py-1.5 rounded-full bg-primary text-on-primary text-[13px] font-semibold cursor-pointer hover:bg-primary-container active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  Show all active items
-                </button>
-              )}
-            </div>
-          )}
-
-          <footer className="pt-2 pb-4 flex items-center justify-between gap-2 text-[12px] text-on-surface-variant border-t border-outline-variant/50 mt-2">
-            <span>Private relay · No phone or email exposed</span>
-            <button
-              type="button"
-              onClick={handleResetSampleData}
-              className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline underline-offset-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-            >
-              <ArchiveRestore className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
-              <span>Reset sample data</span>
-            </button>
-          </footer>
-        </main>
-
-        {/* Prominent Floating '+ Report Item' Pill Button */}
-        <div className="fixed bottom-5 inset-x-0 z-30 pointer-events-none max-w-md mx-auto px-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setIsPostOpen(true)}
-            className="pointer-events-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-full bg-primary text-on-primary shadow-[0_6px_20px_rgba(0,50,75,0.28)] hover:bg-primary-container active:scale-[0.97] transition-[background-color,transform] duration-120 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            <Plus className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
-            <span className="font-body text-[14px] font-semibold leading-[18px]">
-              Report Item
-            </span>
-          </button>
-        </div>
-
-        {/* Non-blocking Status / Undo Toast */}
-        {toast && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed bottom-20 inset-x-0 z-40 max-w-md mx-auto px-4 pointer-events-none"
-          >
-            <div className="pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[12px] bg-inverse-surface text-inverse-on-surface shadow-lg">
-              <span className="font-body text-[13px] leading-[18px]">
-                {toast.message}
+              <Plus className="relative z-10 w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
+              <span className="relative z-10 font-body text-[14px] font-semibold leading-[18px]">
+                Report Item
               </span>
-              <div className="flex items-center gap-2 shrink-0">
-                {toast.undoItems && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (toast.undoItems) setItems(toast.undoItems);
-                      setToast(null);
-                    }}
-                    className="font-body text-[12px] font-semibold text-inverse-primary hover:underline cursor-pointer"
-                  >
-                    Undo
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setToast(null)}
-                  className="font-body text-[12px] font-medium text-inverse-on-surface/80 hover:text-inverse-on-surface cursor-pointer"
-                >
-                  Dismiss
-                </button>
-              </div>
-            </div>
+            </motion.button>
           </div>
-        )}
 
-        <PostItemModal
-          isOpen={isPostOpen}
-          onClose={() => setIsPostOpen(false)}
-          onSubmitItem={handleAddItem}
-        />
+          {/* Non-blocking Status / Undo Toast */}
+          <AnimatePresence>
+            {toast && (
+              <motion.div
+                key={toast.message}
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                className="fixed bottom-20 inset-x-0 z-40 max-w-md mx-auto px-4 pointer-events-none"
+              >
+                <div className="pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[12px] bg-inverse-surface text-inverse-on-surface shadow-lg">
+                  <span className="font-body text-[13px] leading-[18px]">
+                    {toast.message}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {toast.undoItems && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (toast.undoItems) setItems(toast.undoItems);
+                          setToast(null);
+                        }}
+                        className="font-body text-[12px] font-semibold text-inverse-primary hover:underline cursor-pointer"
+                      >
+                        Undo
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setToast(null)}
+                      className="font-body text-[12px] font-medium text-inverse-on-surface/80 hover:text-inverse-on-surface cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        <ConnectDrawer
-          item={connectItem}
-          onClose={() => setConnectItemId(null)}
-          onSendMessage={handleSendMessage}
-          onMarkReturned={handleMarkReturned}
-        />
+          <AnimatePresence>
+            {isPostOpen && (
+              <PostItemModal
+                key="post-item-modal"
+                onClose={() => setIsPostOpen(false)}
+                onSubmitItem={handleAddItem}
+              />
+            )}
+          </AnimatePresence>
 
-        <MatchReviewDrawer
-          match={reviewMatch}
-          onClose={() => setReviewMatchId(null)}
-          onConnectItem={(target) => setConnectItemId(target.id)}
-          onResolvePair={handleResolvePair}
-        />
+          <AnimatePresence>
+            {connectItem && (
+              <ConnectDrawer
+                key={`connect-${connectItem.id}`}
+                item={connectItem}
+                onClose={() => setConnectItemId(null)}
+                onSendMessage={handleSendMessage}
+                onMarkReturned={handleMarkReturned}
+              />
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {reviewMatch && (
+              <MatchReviewDrawer
+                key={`match-${reviewMatch.id}`}
+                match={reviewMatch}
+                onClose={() => setReviewMatchId(null)}
+                onConnectItem={(target) => setConnectItemId(target.id)}
+                onResolvePair={handleResolvePair}
+              />
+            )}
+          </AnimatePresence>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
 

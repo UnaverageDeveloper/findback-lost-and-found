@@ -49,10 +49,6 @@
   --font-headline: "Wix Madefor Display", system-ui, -apple-system, sans-serif;
   --font-body: "Instrument Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
-
-  /* Easing & Timing */
-  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-sheet-enter: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root {
@@ -75,43 +71,49 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes sheet-slide-up {
+@keyframes border-beam-spin {
   from {
-    opacity: 0;
-    transform: translateY(20px);
+    transform: rotate(0deg);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: rotate(360deg);
   }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
+.border-beam-conic {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 265deg,
+    rgba(4, 120, 87, 0.72) 308deg,
+    rgba(52, 211, 153, 0.95) 336deg,
+    transparent 360deg
+  );
+  animation: border-beam-spin 4.5s linear infinite;
+}
+
+@keyframes pill-shimmer {
+  0%,
+  55% {
+    transform: translateX(-140%) skewX(-18deg);
   }
-  to {
-    opacity: 1;
+  85%,
+  100% {
+    transform: translateX(240%) skewX(-18deg);
   }
 }
 
-.animate-sheet-enter {
-  animation: sheet-slide-up 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
-}
-
-.animate-backdrop-enter {
-  animation: fade-in 180ms ease-out forwards;
+.shimmer-sweep {
+  animation: pill-shimmer 4.8s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-sheet-enter,
-  .animate-backdrop-enter {
+  .border-beam-conic,
+  .shimmer-sweep {
     animation: none !important;
   }
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
   }
 }
